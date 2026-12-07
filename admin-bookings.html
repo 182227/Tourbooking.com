@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bookings - TourBook</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div th:replace="~{fragments :: navbar}"></div>
+
+<div class="container">
+  <h1 class="h4 mb-3">Admin: bookings</h1>
+
+  <div class="btn-group btn-group-sm mb-3" role="group" aria-label="Filter by status">
+    <a th:href="@{/admin/bookings}" class="btn btn-outline-secondary" th:classappend="${status == null} ? 'active'">All</a>
+    <a th:href="@{/admin/bookings(status='PENDING')}" class="btn btn-outline-secondary" th:classappend="${status == 'PENDING'} ? 'active'">Pending</a>
+    <a th:href="@{/admin/bookings(status='CONFIRMED')}" class="btn btn-outline-secondary" th:classappend="${status == 'CONFIRMED'} ? 'active'">Confirmed</a>
+    <a th:href="@{/admin/bookings(status='CANCELLED')}" class="btn btn-outline-secondary" th:classappend="${status == 'CANCELLED'} ? 'active'">Cancelled</a>
+  </div>
+
+  <div th:if="${success}" class="alert alert-success" th:text="${success}">Done</div>
+  <div th:if="${error}" class="alert alert-danger" th:text="${error}">Error</div>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead>
+          <tr>
+            <th>Booking ID</th>
+            <th>Traveler</th>
+            <th>Tour</th>
+            <th>Departure</th>
+            <th>Seats</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Payment</th>
+            <th>Booked at</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="b : ${bookings}">
+            <td class="fw-semibold" th:text="${b.bookingRef}">TB12345678</td>
+            <td>
+              <div th:text="${b.user.fullName}">Name</div>
+              <div class="text-muted" th:text="${b.user.email}">email</div>
+            </td>
+            <td th:text="${b.departure.tour.title}">Tour</td>
+            <td th:text="${#temporals.format(b.departure.departureDate, 'dd MMM yyyy')}">01 Jan 2027</td>
+            <td th:text="${b.numSeats}">2</td>
+            <td th:text="'$' + ${#numbers.formatDecimal(b.totalPrice, 1, 2)}">$0.00</td>
+            <td>
+              <span th:if="${b.status == 'PENDING'}" class="badge text-bg-warning">Pending</span>
+              <span th:if="${b.status == 'CONFIRMED'}" class="badge text-bg-success">Confirmed</span>
+              <span th:if="${b.status == 'CANCELLED'}" class="badge text-bg-secondary">Cancelled</span>
+            </td>
+            <td>
+              <span th:if="${b.paid}" class="badge text-bg-success">Paid</span>
+              <span th:if="${b.paid}" class="text-muted"
+                    th:each="p : ${b.payments.?[status == 'PAID']}" th:text="${p.method}">CARD</span>
+              <span th:if="${!b.paid}" class="text-muted">Unpaid</span>
+            </td>
+            <td th:text="${#temporals.format(b.bookedAt, 'dd MMM yyyy HH:mm')}">01 Jan 2027 10:00</td>
+            <td class="text-end text-nowrap">
+              <form th:if="${b.status == 'PENDING'}"
+                    th:action="@{/admin/bookings/{id}/status(id=${b.id})}" method="post" class="d-inline">
+                <input type="hidden" name="status" value="CONFIRMED">
+                <button type="submit" class="btn btn-outline-success btn-sm"
+                        title="Use this for cash or bank transfer payments">Confirm manually</button>
+              </form>
+              <form th:if="${b.status != 'CANCELLED'}"
+                    th:action="@{/admin/bookings/{id}/status(id=${b.id})}" method="post" class="d-inline"
+                    onsubmit="return confirm('Cancel this booking? The seats will be released.');">
+                <input type="hidden" name="status" value="CANCELLED">
+                <button type="submit" class="btn btn-outline-danger btn-sm">Cancel</button>
+              </form>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(bookings)}">
+            <td colspan="10" class="text-center text-muted py-4">No bookings</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

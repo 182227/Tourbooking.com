@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TourBook - Tours</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    .tb-card { overflow: hidden; transition: box-shadow .15s ease, transform .15s ease; }
+    .tb-card:hover { box-shadow: 0 6px 18px rgba(0,0,0,.12); transform: translateY(-2px); }
+    .tb-wrap { position: relative; }
+    .tb-img { width: 100%; height: 160px; object-fit: cover; display: block; }
+    .tb-ph { background: linear-gradient(135deg, #4aa3c7, #2b6f8f); color: rgba(255,255,255,.85);
+             display: flex; align-items: center; justify-content: center; font-size: .9rem; }
+    .tb-price { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,.62); color: #fff;
+                font-size: .85rem; font-weight: 500; padding: 3px 12px; border-radius: 999px; }
+  </style>
+</head>
+<body class="bg-light">
+
+<div th:replace="~{fragments :: navbar}"></div>
+
+<div class="container pb-5">
+  <h1 class="h4 mb-3">Tour packages</h1>
+
+  <form th:action="@{/tours}" method="get" class="card card-body mb-4">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-md-3">
+        <label for="destinationId" class="form-label small mb-1">Destination</label>
+        <select id="destinationId" name="destinationId" class="form-select">
+          <option value="">All destinations</option>
+          <option th:each="d : ${destinations}" th:value="${d.id}" th:text="${d.name}"
+                  th:selected="${destinationId != null and destinationId == d.id}">Bagan</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-3">
+        <label for="date" class="form-label small mb-1">Departing on or after</label>
+        <input id="date" type="date" name="date" th:value="${date}" class="form-control">
+      </div>
+      <div class="col-12 col-md-3">
+        <label for="maxPrice" class="form-label small mb-1">Max budget ($)</label>
+        <input id="maxPrice" type="number" name="maxPrice" min="0" step="1"
+               th:value="${maxPrice}" class="form-control" placeholder="Any">
+      </div>
+      <div class="col-12 col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-fill">Search</button>
+        <a th:href="@{/tours}" class="btn btn-outline-secondary">Clear</a>
+      </div>
+    </div>
+  </form>
+
+  <div th:if="${#lists.isEmpty(tours) and filtered}" class="alert alert-info">
+    No matching tours
+  </div>
+  <div th:if="${#lists.isEmpty(tours) and !filtered}" class="alert alert-info">
+    No tours available
+  </div>
+
+  <div class="row g-4">
+    <div class="col-12 col-md-6 col-lg-4" th:each="tour : ${tours}">
+      <div class="card h-100 tb-card">
+
+        <div class="tb-wrap">
+          <img th:if="${tour.imageUrl != null}" th:src="@{${tour.imageUrl}}" th:alt="${tour.title}" class="tb-img">
+          <div th:if="${tour.imageUrl == null}" class="tb-img tb-ph">No photo yet</div>
+          <span class="tb-price" th:text="'$' + ${#numbers.formatDecimal(tour.price, 1, 2)}">$0.00</span>
+        </div>
+
+        <div class="card-body d-flex flex-column">
+          <h2 class="h6 card-title mb-1" th:text="${tour.title}">Tour title</h2>
+          <p class="card-text text-muted small mb-2">
+            <span th:text="${tour.destination.name}">Destination</span>,
+            <span th:text="${tour.durationDays}">3</span> days
+          </p>
+
+          <div class="mb-3">
+            <span th:if="${#lists.isEmpty(tour.departures)}" class="badge text-bg-secondary">No departures</span>
+            <span th:unless="${#lists.isEmpty(tour.departures)}"
+                  th:with="seats=${#aggregates.sum(tour.departures.![seatsAvailable])}">
+              <span th:if="${seats.intValue() == 0}" class="badge text-bg-danger">Sold out</span>
+              <span th:if="${seats.intValue() > 0}" class="badge text-bg-success"
+                    th:text="${#numbers.formatInteger(seats, 1)} + ' seats left'">8 seats left</span>
+            </span>
+          </div>
+
+          <a th:href="@{/tours/{id}(id=${tour.id})}" class="btn btn-outline-primary btn-sm mt-auto">View details</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

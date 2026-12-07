@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Itinerary and inclusions - TourBook</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div th:replace="~{fragments :: navbar}"></div>
+
+<div class="container pb-5" style="max-width:980px">
+  <a th:href="@{/admin/tours}" class="btn btn-sm mb-3">&larr; Back to tours</a>
+
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="h4 mb-0">Itinerary and inclusions: <span th:text="${tour.title}">Tour</span></h1>
+    <div class="d-flex gap-2">
+      <a th:href="@{/admin/tours/{id}/departures(id=${tour.id})}" class="btn btn-outline-secondary btn-sm">Departures</a>
+      <a th:href="@{/admin/tours/{id}/edit(id=${tour.id})}" class="btn btn-outline-secondary btn-sm">Edit tour</a>
+      <a th:href="@{/tours/{id}(id=${tour.id})}" class="btn btn-outline-primary btn-sm">View on site</a>
+    </div>
+  </div>
+
+  <div th:if="${success}" class="alert alert-success" th:text="${success}">Done</div>
+  <div th:if="${error}" class="alert alert-danger" th:text="${error}">Error</div>
+
+  <!-- ================= ITINERARY ================= -->
+  <div class="card mb-4">
+    <div class="card-body">
+      <h2 class="h5 mb-3">Itinerary (day by day)</h2>
+
+      <p th:if="${#lists.isEmpty(tour.itineraryDays)}" class="text-muted">No days yet. Add the first day below.</p>
+
+      <div class="table-responsive" th:unless="${#lists.isEmpty(tour.itineraryDays)}">
+        <table class="table align-middle">
+          <thead>
+            <tr><th style="width:90px">Day</th><th>Title</th><th>Details</th><th class="text-end">Actions</th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="d : ${tour.itineraryDays}">
+              <td>
+                <form th:id="'day-' + ${d.id}" th:action="@{/admin/itinerary/{id}(id=${d.id})}" method="post"></form>
+                <input type="number" name="dayNo" min="1" max="60" th:value="${d.dayNo}"
+                       th:attr="form=${'day-' + d.id}" class="form-control form-control-sm" required>
+              </td>
+              <td>
+                <input type="text" name="title" maxlength="150" th:value="${d.title}"
+                       th:attr="form=${'day-' + d.id}" class="form-control form-control-sm" required>
+              </td>
+              <td>
+                <textarea name="details" rows="2" maxlength="2000" th:text="${d.details}"
+                          th:attr="form=${'day-' + d.id}" class="form-control form-control-sm"></textarea>
+              </td>
+              <td class="text-end text-nowrap">
+                <button type="submit" th:attr="form=${'day-' + d.id}" class="btn btn-outline-primary btn-sm">Save</button>
+                <form th:action="@{/admin/itinerary/{id}/delete(id=${d.id})}" method="post" class="d-inline"
+                      onsubmit="return confirm('Delete this day?');">
+                  <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <form th:action="@{/admin/tours/{id}/itinerary(id=${tour.id})}" method="post" class="mt-3">
+        <h3 class="h6 mb-2">Add a day</h3>
+        <div class="row g-2 align-items-start">
+          <div class="col-4 col-md-2">
+            <input type="number" name="dayNo" min="1" max="60" class="form-control" placeholder="Day" required>
+          </div>
+          <div class="col-8 col-md-4">
+            <input type="text" name="title" maxlength="150" class="form-control" placeholder="Title" required>
+          </div>
+          <div class="col-12 col-md-4">
+            <input type="text" name="details" maxlength="2000" class="form-control" placeholder="Details (optional)">
+          </div>
+          <div class="col-12 col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Add</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= INCLUSIONS ================= -->
+  <div class="card">
+    <div class="card-body">
+      <h2 class="h5 mb-3">Inclusions</h2>
+
+      <p th:if="${#lists.isEmpty(tour.inclusions)}" class="text-muted">Nothing yet. Add what is included or not included below.</p>
+
+      <div class="table-responsive" th:unless="${#lists.isEmpty(tour.inclusions)}">
+        <table class="table align-middle">
+          <thead>
+            <tr><th>Item</th><th style="width:130px">Included?</th><th class="text-end">Actions</th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="i : ${tour.inclusions}">
+              <td>
+                <form th:id="'inc-' + ${i.id}" th:action="@{/admin/inclusions/{id}(id=${i.id})}" method="post"></form>
+                <input type="text" name="item" maxlength="150" th:value="${i.item}"
+                       th:attr="form=${'inc-' + i.id}" class="form-control form-control-sm" required>
+              </td>
+              <td>
+                <div class="form-check">
+                  <input type="checkbox" name="included" value="true" th:checked="${i.included}"
+                         th:attr="form=${'inc-' + i.id},id=${'inc-chk-' + i.id}" class="form-check-input">
+                  <label class="form-check-label small" th:for="${'inc-chk-' + i.id}">Yes</label>
+                </div>
+              </td>
+              <td class="text-end text-nowrap">
+                <button type="submit" th:attr="form=${'inc-' + i.id}" class="btn btn-outline-primary btn-sm">Save</button>
+                <form th:action="@{/admin/inclusions/{id}/delete(id=${i.id})}" method="post" class="d-inline"
+                      onsubmit="return confirm('Delete this item?');">
+                  <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <form th:action="@{/admin/tours/{id}/inclusions(id=${tour.id})}" method="post" class="mt-3">
+        <h3 class="h6 mb-2">Add an item</h3>
+        <div class="row g-2 align-items-center">
+          <div class="col-12 col-md-6">
+            <input type="text" name="item" maxlength="150" class="form-control" placeholder="e.g. Hotel and breakfast" required>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="form-check">
+              <input id="newIncluded" type="checkbox" name="included" value="true" class="form-check-input" checked>
+              <label for="newIncluded" class="form-check-label small">Included (untick = not included)</label>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <button type="submit" class="btn btn-primary w-100">Add</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
